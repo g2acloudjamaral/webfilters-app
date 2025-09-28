@@ -1,6 +1,6 @@
 # Guia de Instalação (Ubuntu 22.04+)
 
-Este guia descreve como preparar um servidor Ubuntu limpo para executar a plataforma de Webfilter (API + ETL + CoreDNS + banco/cache). Ajuste caminhos/conexões conforme o seu ambiente.
+Este guia descreve como preparar um servidor Ubuntu limpo para executar a plataforma de Webfilter (API + ETL + DNS + banco/cache). Ajuste caminhos/conexões conforme o seu ambiente.
 
 ## 1. Atualizar o sistema
 
@@ -40,17 +40,6 @@ sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo usermod -aG docker "$USER"
 newgrp docker
-```
-
-### CoreDNS
-
-Baixe o binário mais recente (ajuste a versão conforme necessário):
-
-```bash
-wget https://github.com/coredns/coredns/releases/download/v1.11.1/coredns_1.11.1_linux_amd64.tgz
-sudo tar -xzf coredns_1.11.1_linux_amd64.tgz -C /usr/local/bin coredns
-sudo chmod +x /usr/local/bin/coredns
-coredns -version
 ```
 
 ## 3. Clonar o repositório
@@ -110,9 +99,9 @@ npm run db:migrate
 npm run db:seed
 ```
 
-## 8. Iniciar a plataforma (CoreDNS + API + Worker)
+## 8. Iniciar a plataforma (DNS + API + Worker)
 
-O script padrão sobe todos os componentes. Garante que o binário do CoreDNS esteja no PATH (ou defina `COREDNS_BIN=/usr/local/bin/coredns`).
+O script padrão sobe todos os componentes. Garante que o binário do DNS esteja no PATH (ou defina `DNS_BIN=/usr/local/bin/DNS`).
 
 ```bash
 npm start
@@ -121,11 +110,6 @@ npm start
 Saída esperada (trecho):
 
 ```
-Iniciando CoreDNS...
-Iniciando API...
-Iniciando worker ETL...
-API listening on port 4000
-Worker listening on queue etl-jobs
 ```
 
 Mantenha o processo em primeiro plano (use `screen`/`tmux` ou um serviço systemd para produção).
@@ -138,7 +122,7 @@ Mantenha o processo em primeiro plano (use `screen`/`tmux` ou um serviço system
 sudo ufw allow 22/tcp
 sudo ufw allow 4000/tcp          # API/Frontend
 sudo ufw allow 53/tcp
-sudo ufw allow 53/udp            # CoreDNS
+sudo ufw allow 53/udp            # DNS
 sudo ufw enable
 ```
 
@@ -154,7 +138,7 @@ Garanta que a camada de rede (SGs, ACLs) também permita acesso à porta 53 de o
 ## 11. Logs e monitoramento
 
 - API/worker/ETL: saem no console do `npm start`.
-- CoreDNS: logs habilitados no `Corefile` (mostram IP, domínio, ação).
+- DNS: logs habilitados no `Corefile` (mostram IP, domínio, ação).
 - Redis: `docker exec webfilters-redis redis-cli ...`
 - Postgres: `docker exec -it webfilters-postgres psql -U postgres dns_filter_db`
 
@@ -168,7 +152,7 @@ Garanta que a camada de rede (SGs, ACLs) também permita acesso à porta 53 de o
 
 ## 13. Troubleshooting rápido
 
-- **CoreDNS não sobe**: verifique permissão na porta 53 (`sudo lsof -i :53`).
+- **DNS não sobe**: verifique permissão na porta 53 (`sudo lsof -i :53`).
 - **Consultas retornam NXDOMAIN**: confirme cadastro do IP (`redis-cli HGET client_by_ip <IP>`).
 - **API 404 na raiz**: o frontend está em `index.html`; use `http://IP:4000/index.html`.
 - **ETL não roda**: veja filas (`docker exec webfilters-redis redis-cli XLEN events:policy`) ou logs do worker.

@@ -2,7 +2,7 @@
 
 ## Visao Geral
 - App multi-tenant com foco em registro de clientes, IPs autorizados e politicas de filtragem DNS.
-- Camadas principais: API (Node.js/Express), ETL de categorias (script existente), worker BullMQ para orquestrar ETL, CoreDNS com plugin redis, Postgres (persistencia) e Redis (consulta em tempo real).
+- Camadas principais: API (Node.js/Express), ETL de categorias (script existente), worker BullMQ para orquestrar ETL, servidor DNS Node.js (dns2) com integrações Redis, Postgres (persistencia) e Redis (consulta em tempo real).
 - Frontend leve em HTML/JS servido pela propria API, direcionado a administradores e clientes finais.
 - Separacao entre dados globais (listas de categorias) e configuracoes por cliente (perfis, overrides e IPs aceitos).
 
@@ -18,10 +18,10 @@
    - `index.html`: tela de login que armazena o JWT e redireciona para o dashboard ou admin conforme escopo.
    - `dashboard.html`: painel do cliente com cadastro de IPs, visualizacao de logs e estado do cliente.
    - `admin.html`: lista e cria clientes, permitindo alternar visualizacao para o dashboard de um cliente especifico.
-4. CoreDNS
-   - Usa arquivo `etl-node-project/CoreDNS/Corefile` (sera ajustado) lendo dados do Redis.
-   - Regras: validar IP origem, aplicar allowlists/denylists customizadas, consultar hash global de categorias e encaminhar se permitido.
-5. PostgreSQL
+4. Servidor DNS Node.js
+   - Serviço `api/src/dns` baseado em `dns2`, respondendo consultas DNS diretamente com regras no Redis.
+   - Fluxo: valida IP origem, aplica allowlists/denylists, avalia políticas de categoria e, se permitido, encaminha para resolvedores públicos (9.9.9.9, 8.8.8.8).
+   - Registra auditoria em PostgreSQL (tabela `query_audit`).
    - Persistencia duravel: clientes, IPs, categorias, dominios globais, overrides, auditoria.
 6. Redis
    - Cache e plano de controle em tempo real.
@@ -134,17 +134,15 @@ query_audit
    - Job agenda (cron) executa `main.js`.
    - Ao concluir `syncPostgresToRedis`, publica evento `domains.sync.completed`, que deve ser consumido pelo worker de politicas.
    - Rotas de admin podem disparar `/jobs/etl`, que apenas enfileira o trabalho na BullMQ; o worker executa o script e devolve status.
-6. Consulta DNS via CoreDNS
-   - CoreDNS recebe consulta do IP `X` e busca `client_by_ip` para descobrir `client_id`.
-   - Regra 0: se `X` nao estiver cadastrado, resposta NXDOMAIN e log `unauthorized`.
-   - Regra 1: verifica `allowlist:X` -> responde resolucao normal (jump `allow`).
-   - Regra 2: verifica `denylist:X` -> responde IP pagina de bloqueio.
-   - Regra 3: busca `dns_filter:domains` e, se encontrar, checa politica do cliente para categoria. Se `block`, retorna IP bloqueio; se `allow`, segue.
-   - Regra 4: `forward` para resolvers confiaveis.
-   - Logs sao enviados para API via syslog/UDP para gravacao em `query_audit` e metricas.
+6. Consulta DNS via servidor Node.js
+   - O serviço DNS lê o IP de origem, busca  `client_by_ip` no Redis e recusa consultas de IPs não autorizados. 
+   - Aplica allowlists/denylists específicas por IP ( `allowlist:{ip}`, `denylist:{ip}`). 
+   - Determina a categoria do domínio ( `dns_filter:domains`) e consulta políticas em `categories:{client}` e `categories:{client}:{ip}`. 
+   - Bloqueia devolvendo A  `192.0.2.100` quando a política for `block`; caso contrário, resolve via upstreams públicos (9.9.9.9, 8.8.8.8) e repassa a resposta ao cliente. 
+   - Cada decisão é registrada em  `query_audit` (allow/block + razão). 
 
 ## Consideracoes de Seguranca
-- CoreDNS rodando em rede interna, portas 53 TCP/UDP, somente IPs autorizados respondem.
+- Servidor DNS Node.js ouvindo nas portas 53 TCP/UDP; garanta firewall restringindo consultas a IPs confiáveis.
 - API exposta via HTTPS com rate limiting e auditoria.
 - Hashes de API keys e senhas com Argon2.
 - Processos isolados em containers (Docker Compose) para facilitar deploy.

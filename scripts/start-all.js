@@ -1,15 +1,4 @@
 const { spawn } = require('child_process');
-const path = require('path');
-
-function resolveBinary() {
-  if (process.env.COREDNS_BIN) {
-    return process.env.COREDNS_BIN;
-  }
-  if (process.platform === 'win32') {
-    return 'coredns.exe';
-  }
-  return 'coredns';
-}
 
 function startProcess(command, args, options = {}) {
   const child = spawn(command, args, {
@@ -46,17 +35,15 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 (function bootstrap() {
-  const corefileDir = path.resolve(__dirname, '../etl-node-project/CoreDNS');
-  const corednsBin = resolveBinary();
-  console.log(`Iniciando CoreDNS com ${corednsBin} (conf: ${corefileDir}/Corefile)...`);
-  const coredns = startProcess(corednsBin, ['-conf', 'Corefile'], { cwd: corefileDir });
-  coredns.once('exit', code => {
+  console.log('Iniciando servidor DNS...');
+  const dnsServer = startProcess(process.execPath, ['api/src/dns/index.js']);
+  dnsServer.once('exit', code => {
     if (code !== 0) {
-      console.error('CoreDNS finalizou inesperadamente. Encerrando os demais serviços.');
+      console.error('Servidor DNS finalizou inesperadamente. Encerrando os demais serviços.');
       shutdown('SIGTERM');
     }
   });
-  processes.push(coredns);
+  processes.push(dnsServer);
 
   console.log('Iniciando API...');
   const api = startProcess(process.execPath, ['api/src/index.js']);
