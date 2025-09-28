@@ -1,5 +1,5 @@
 # ===================================================================
-# Corefile para Webfilter SaaS com integraçao Redis
+# Corefile para Webfilter SaaS com integracao Redis
 # ===================================================================
 # Lista de plugins esperada: redis, rewrite, cache, log, errors, forward
 
@@ -7,8 +7,6 @@
     # -------------------------------------------------------------------
     # PRE-CHECAGEM: IP autorizado
     # -------------------------------------------------------------------
-    # Valida se o IP de origem ({client_ip}) esta presente em client_by_ip.
-    # Se nao estiver, devolve resposta negativa e encerra o processamento.
     rewrite {
         if {redis HEXISTS client_by_ip {client_ip}} is 0
         answer name {name} A 198.18.0.1
@@ -19,15 +17,11 @@
     # CAMADA 0: LISTAS PERSONALIZADAS POR IP
     # -------------------------------------------------------------------
 
-    # Allowlist tem precedencia maxima: libera o dominio imediatamente.
     rewrite {
         if {redis SISMEMBER allowlist:{client_ip} {name}} is 1
-        stop {
-            jump allow
-        }
+        stop
     }
 
-    # Denylist explicita: bloqueia o dominio e retorna pagina de bloqueio.
     rewrite name exact {
         if {redis SISMEMBER denylist:{client_ip} {name}} is 1
         answer name {name} A 192.0.2.100
@@ -37,22 +31,15 @@
     # -------------------------------------------------------------------
     # CAMADA 1: POLITICAS POR CATEGORIA
     # -------------------------------------------------------------------
-    # Obtencao da categoria global e avaliacao da politica do cliente.
 
-    # Se nao houver categoria para o dominio, nenhuma regra se aplica.
     rewrite {
         if {redis HGET dns_filter:domains {name}} equals ""
-        stop {
-            jump allow
-        }
+        stop
     }
 
-    # Overrides especificos por IP: allow -> libera, block -> bloqueia.
     rewrite name exact {
         if {redis HGET categories:{redis HGET client_by_ip {client_ip}}:{client_ip} {redis HGET dns_filter:domains {name}}} equal allow
-        stop {
-            jump allow
-        }
+        stop
     }
 
     rewrite name exact {
@@ -61,12 +48,9 @@
         stop
     }
 
-    # Politicas globais do cliente (sem amarrar a um IP especifico).
     rewrite name exact {
         if {redis HGET categories:{redis HGET client_by_ip {client_ip}} {redis HGET dns_filter:domains {name}}} equal allow
-        stop {
-            jump allow
-        }
+        stop
     }
 
     rewrite name exact {
@@ -75,8 +59,6 @@
         stop
     }
 
-    # Como fallback seguro, qualquer dominio presente nas listas globais
-    # e sem politica explicita permanece bloqueado por padrao.
     rewrite name exact {
         if {redis HGET dns_filter:domains {name}} not_equal ""
         answer name {name} A 192.0.2.100
@@ -86,8 +68,6 @@
     # -------------------------------------------------------------------
     # CAMADA FINAL: FORWARDING PARA DNS EXTERNOS
     # -------------------------------------------------------------------
-
-    (allow)
 
     forward . 9.9.9.9 8.8.8.8 {
         policy sequential
