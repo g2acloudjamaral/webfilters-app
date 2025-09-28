@@ -1,0 +1,33 @@
+{
+  "name": "webfilters",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/start-all.js",
+    "start:api": "node api/src/index.js",
+    "start:worker": "node api/src/worker.js",
+    "db:migrate": "npx knex migrate:latest --knexfile api/knexfile.js",
+    "db:rollback": "npx knex migrate:rollback --knexfile api/knexfile.js",
+    "db:seed": "npx knex seed:run --knexfile api/knexfile.js",
+    "test:integration": "cross-env NODE_ENV=test DB_NAME=dns_filter_db_test DB_HOST=127.0.0.1 DB_PORT=5432 DB_USER=postgres DB_PASSWORD=postgres REDIS_HOST=127.0.0.1 REDIS_PORT=6379 REDIS_DB=1 JWT_SECRET=test-secret jest --runInBand"
+  },
+  "dependencies": {
+    "argon2": "^0.41.1",
+    "axios": "^1.12.2",
+    "bullmq": "^5.58.9",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ioredis": "^5.8.0",
+    "jsonwebtoken": "^9.0.2",
+    "knex": "^3.1.0",
+    "pg": "^8.11.5",
+    "pg-format": "^1.0.4",
+    "tslib": "^2.8.1",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "cross-env": "^10.0.0",
+    "jest": "^30.2.0",
+    "supertest": "^7.1.4"
+  }
+}
