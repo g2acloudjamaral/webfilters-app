@@ -1,0 +1,150 @@
+{
+  "dns": {
+    "listenAddress": "0.0.0.0",
+    "listenPort": 1053,
+    "upstreamServers": ["1.1.1.1", "8.8.8.8"],
+    "cacheTtlSeconds": 600,
+    "maxCacheSize": 5000,
+    "blockResponseIp": "0.0.0.0"
+  },
+  "categories": {
+    "produtividade": {
+      "description": "Ferramentas de trabalho e colaboração",
+      "domains": ["docs.example.com", "intranet.local"]
+    },
+    "entretenimento": {
+      "description": "Streaming de vídeo e áudio",
+      "domains": ["streamflix.example", "radiohits.example"]
+    },
+    "redes_sociais": {
+      "description": "Sites de mídia social e bate-papo",
+      "domains": ["chatter.example", "friendbook.example"]
+    },
+    "adulto": {
+      "description": "Conteúdo adulto e explícito",
+      "domains": ["explicitzone.example", "nsfw.example"]
+    },
+    "malicioso": {
+      "description": "Domínios com reputação crítica ou malware",
+      "domains": ["stealer.bad", "phishing.bad"]
+    },
+    "games": {
+      "description": "Jogos e apostas",
+      "domains": ["battlequest.example", "slotmania.example"]
+    }
+  },
+  "customCategories": {
+    "aulavip": {
+      "description": "Plataformas educacionais premium",
+      "domains": ["aulavip.example"]
+    }
+  },
+  "groups": [
+    {
+      "id": "default",
+      "displayName": "Padrão",
+      "blockedCategories": ["malicioso"],
+      "enforceSafeSearch": true,
+      "screenTime": {
+        "dailyMinutes": 600
+      }
+    },
+    {
+      "id": "educacao",
+      "displayName": "Laboratório Educacional",
+      "blockedCategories": ["adulto", "malicioso", "games"],
+      "allowedCategories": ["produtividade", "aulavip"],
+      "dataQuota": {
+        "dailyMb": 1024
+      },
+      "screenTime": {
+        "dailyMinutes": 240
+      },
+      "schedules": [
+        {
+          "days": ["mon", "tue", "wed", "thu", "fri"],
+          "from": "07:00",
+          "to": "20:00"
+        }
+      ]
+    },
+    {
+      "id": "convidados",
+      "displayName": "Visitantes",
+      "blockedCategories": ["adulto", "malicioso", "redes_sociais"],
+      "enforceSafeSearch": true,
+      "dataQuota": {
+        "dailyMb": 256
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "alice",
+      "displayName": "Alice Ribeiro",
+      "groups": ["educacao"],
+      "ipAssignments": ["192.168.10.20"],
+      "macAssignments": ["AA:BB:CC:DD:EE:01"]
+    },
+    {
+      "id": "bob",
+      "displayName": "Bob Martins",
+      "groups": ["default"],
+      "ipRangeAssignments": ["192.168.0.0/24"]
+    },
+    {
+      "id": "guest-net",
+      "displayName": "Rede de Visitantes",
+      "groups": ["convidados"],
+      "ipAssignments": ["10.10.10.10"],
+      "macAssignments": []
+    }
+  ],
+  "policies": [
+    {
+      "id": "safe-search",
+      "type": "safeSearchEnforcement",
+      "searchProviders": ["google.com", "bing.com", "youtube.com"]
+    },
+    {
+      "id": "custom-blocks",
+      "type": "blockDomains",
+      "domains": ["timewaste.example", "phishing.bad"],
+      "action": "block"
+    },
+    {
+      "id": "redirect-education",
+      "type": "allowCategories",
+      "groups": ["educacao"],
+      "categories": ["aulavip"]
+    }
+  ],
+  "directoryIntegrations": {
+    "activeDirectory": {
+      "enabled": false,
+      "host": "ad.corp.local",
+      "baseDn": "dc=corp,dc=local",
+      "bindUser": "svc_guardian",
+      "syncGroups": ["Alunos", "Professores"],
+      "cloud": {
+        "enabled": false,
+        "provider": "azure-ad",
+        "tenantId": "",
+        "clientId": "",
+        "clientSecret": ""
+      }
+    },
+    "radius8021x": {
+      "enabled": false,
+      "host": "radius.corp.local",
+      "sharedSecret": ""
+    }
+  },
+  "telemetry": {
+    "syslog": {
+      "enabled": false,
+      "target": "logserver.local",
+      "port": 514
+    }
+  }
+}

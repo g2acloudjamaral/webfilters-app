@@ -52,4 +52,14 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
   console.log('Iniciando worker ETL...');
   const worker = startProcess(process.execPath, ['api/src/worker.js']);
   processes.push(worker);
+
+  console.log('Iniciando servidor Proxy...');
+  const proxy = startProcess(process.execPath, ['api/src/proxy/index.js']);
+  processes.push(proxy);
+
+  console.log('Todos os serviços iniciados!');
+  console.log('DNS Server: porta 53');
+  console.log('API: porta 4000');
+  console.log('Proxy: porta 3128');
+  console.log('Worker: processando filas ETL');
 })();

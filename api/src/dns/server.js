@@ -66,7 +66,7 @@ async function handleRequest(request, send, client) {
     const clientId = await redis.hget('client_by_ip', clientIp);
     if (!clientId) {
       const response = Packet.createResponseFromRequest(request);
-      response.header.rcode = Packet.RCODE.REFUSED;
+      response.header.rcode = 5; // REFUSED
       await recordAudit({
         clientId: null,
         clientIp,
@@ -178,7 +178,7 @@ async function handleRequest(request, send, client) {
   } catch (error) {
     console.error('Erro no servidor DNS:', error);
     const response = Packet.createResponseFromRequest(request);
-    response.header.rcode = Packet.RCODE.SERVFAIL;
+    response.header.rcode = 2; // SERVFAIL
     return send(response);
   }
 }
