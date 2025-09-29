@@ -161,3 +161,4 @@ iptables -A INPUT -p tcp --dport 3128 -j DROP
 5. **Integrar com Active Directory** (opcional)
 
 
+
